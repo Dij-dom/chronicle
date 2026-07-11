@@ -2,7 +2,10 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+chronicle/
 .env
 .claude/settings.local.json
 Chronicle_Hackathon_Scope.docx
 hackathon_details.txt
+How to use a temporary account for a hackthon_ [Shared externally].docx
+app/backend/data/
