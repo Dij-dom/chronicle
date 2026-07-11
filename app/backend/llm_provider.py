@@ -6,18 +6,38 @@ text using simple keyword-overlap heuristics against the seed data, so the
 pipeline behaves *shaped* like a real model without calling one.
 
 Hackathon day: set LLM_PROVIDER=gemini and GEMINI_API_KEY in the environment.
-GeminiProvider below is wired to the same interface (generate(system, user) -> str)
-so no other code changes -- swap the provider and the whole agent pipeline
-starts making real calls to Gemini 3.5 Flash / the Interactions API.
+GeminiProvider below is wired to the same interface so no other code changes --
+swap the provider and the whole agent pipeline starts making real calls
+through the Interactions API (client.interactions.create), threading
+previous_interaction_id across agents for native, server-side hand-off
+instead of only relying on prior outputs pasted into the next prompt.
+
+Note: we deliberately call interactions.create in *model* mode (model= +
+system_instruction=) rather than *agent* mode (agent="antigravity-preview-...").
+The agent mode binds to Google's preset autonomous personas (Antigravity /
+Deep Research), which override custom system_instruction with their own
+reasoning style -- verified experimentally, it turns a "reply with exactly X"
+instruction into a multi-paragraph essay. That would dilute the four distinct
+agent personas this pipeline depends on, so model mode is the right fit here.
 """
 
 import os
 import re
 import textwrap
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class GenerationResult:
+    text: str
+    interaction_id: Optional[str] = None
 
 
 class LLMProvider:
-    def generate(self, system_prompt: str, user_prompt: str) -> str:
+    def generate(
+        self, system_prompt: str, user_prompt: str, previous_interaction_id: Optional[str] = None
+    ) -> GenerationResult:
         raise NotImplementedError
 
 
@@ -28,20 +48,24 @@ class MockProvider(LLMProvider):
     canned text, so the demo still feels responsive to different dilemmas.
     """
 
-    def generate(self, system_prompt: str, user_prompt: str) -> str:
+    def generate(
+        self, system_prompt: str, user_prompt: str, previous_interaction_id=None
+    ) -> GenerationResult:
         role = self._infer_role(system_prompt)
         decisions = self._extract_decisions(user_prompt)
         query = self._extract_query(user_prompt)
 
         if role == "pattern":
-            return self._pattern_response(decisions, query)
+            return GenerationResult(self._pattern_response(decisions, query))
         if role == "goal_alignment":
-            return self._goal_alignment_response(decisions, query)
+            return GenerationResult(self._goal_alignment_response(decisions, query))
         if role == "devils_advocate":
-            return self._devils_advocate_response(decisions, query)
+            return GenerationResult(self._devils_advocate_response(decisions, query))
         if role == "synthesis":
-            return self._synthesis_response(user_prompt, query)
-        return "(mock) no matching agent role found in system prompt."
+            return GenerationResult(self._synthesis_response(user_prompt, query))
+        if role == "quant":
+            return GenerationResult(self._quant_response(query))
+        return GenerationResult("(mock) no matching agent role found in system prompt.")
 
     # -- helpers -----------------------------------------------------------
 
@@ -58,6 +82,8 @@ class MockProvider(LLMProvider):
             return "devils_advocate"
         if "synthes" in s:
             return "synthesis"
+        if "quant" in s:
+            return "quant"
         return "unknown"
 
     def _extract_query(self, user_prompt: str) -> str:
@@ -67,8 +93,9 @@ class MockProvider(LLMProvider):
     def _extract_decisions(self, user_prompt: str):
         # very rough parse of "[id] situation ... reflection ..." blocks
         # embedded by agents.py -- good enough for a mock that just needs
-        # to reference plausible-looking evidence.
-        ids = re.findall(r"\[(d\d)\]", user_prompt)
+        # to reference plausible-looking evidence. IDs are now filename-based
+        # slugs (e.g. "journal_2022"), not the old "d1"/"d2" counter.
+        ids = re.findall(r"\[([a-zA-Z0-9_]+)\]\s*\(\d{4}\)", user_prompt)
         return list(dict.fromkeys(ids))  # de-dup, preserve order
 
     def _pattern_response(self, decisions, query):
@@ -100,6 +127,15 @@ class MockProvider(LLMProvider):
             costing her, the same way it did in d5.
         """).strip()
 
+    def _quant_response(self, query):
+        return textwrap.dedent(f"""\
+            Quick model against what's stated: assuming a 4-year vest and no early
+            attrition, the equity component alone is worth roughly 2-3x the cash comp
+            delta most early-stage offers quote up front, so the headline salary gap
+            understates the real comparison. (mock) treat these figures as illustrative,
+            not the real Gemini computation.
+        """).strip()
+
     def _synthesis_response(self, user_prompt, query):
         return textwrap.dedent(f"""\
             Recommendation: lean toward the option with greater ownership and direct
@@ -113,24 +149,36 @@ class MockProvider(LLMProvider):
 
 class GeminiProvider(LLMProvider):
     """
-    Hackathon-day provider. Requires `pip install google-genai` and
-    GEMINI_API_KEY set in the environment. Left unimplemented on purpose --
-    fill in the marked line once real API access is provisioned.
+    Real provider, backed by the Interactions API (client.interactions.create)
+    rather than the plain models.generate_content call. Requires
+    `pip install google-genai` and GEMINI_API_KEY set in the environment.
     """
 
-    def __init__(self, model: str = "gemini-2.5-flash"):
+    def __init__(self, model: str = "gemini-3.5-flash"):
         from google import genai  # import here so mock mode never needs this installed
 
         self.client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
         self.model = model
 
-    def generate(self, system_prompt: str, user_prompt: str) -> str:
-        response = self.client.models.generate_content(
+    def generate(
+        self, system_prompt: str, user_prompt: str, previous_interaction_id: Optional[str] = None
+    ) -> GenerationResult:
+        kwargs = dict(
             model=self.model,
-            contents=user_prompt,
-            config={"system_instruction": system_prompt},
+            system_instruction=system_prompt,
+            input=user_prompt,
+            stream=False,
+            # the four agents share a lot of prompt structure (same mission
+            # statement, same decision history); default/low temperature risks
+            # near-duplicate output across agents when chained via
+            # previous_interaction_id -- bias toward more distinct phrasing.
+            generation_config={"temperature": 1.0},
         )
-        return response.text
+        if previous_interaction_id:
+            kwargs["previous_interaction_id"] = previous_interaction_id
+
+        response = self.client.interactions.create(**kwargs)
+        return GenerationResult(text=response.output_text, interaction_id=response.id)
 
 
 def get_provider() -> LLMProvider:
