@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chronicle — Career Decisions</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Chronicle</h1>
+    <p class="tagline">Not "what's the best decision?" — <em>what's the best decision for you?</em></p>
+  </header>
+
+  <section class="persona-card" id="persona-card">
+    <div class="loading">Loading persona…</div>
+  </section>
+
+  <section class="input-card">
+    <label for="dilemma">State your current dilemma</label>
+    <div class="input-row">
+      <textarea id="dilemma" rows="3" placeholder="e.g. I've been offered a Staff Engineer role at a big company with a 20% pay bump, but it's internal tooling work, not customer-facing...">I've been offered a Staff Engineer title at a well-funded company with a 20% pay bump, but the work is internal developer tooling, not customer-facing. There's also an option to join a small internal team building a new AI product with more risk but more ownership.</textarea>
+      <button id="mic-btn" title="Voice capture — wired to Gemini Flash Live on hackathon day" disabled>🎤</button>
+    </div>
+    <p class="mic-note">🎤 disabled in this rehearsal — swaps in for Gemini Flash Live voice capture on hackathon day.</p>
+    <button id="submit-btn">Ask Chronicle</button>
+  </section>
+
+  <section class="trace" id="trace"></section>
+
+  <section class="final hidden" id="final-card">
+    <h2>Recommendation</h2>
+    <p id="final-text"></p>
+    <div id="citations" class="citations"></div>
+    <div class="stretch-row">
+      <button class="stretch-btn" disabled title="Gemini Flash TTS — hackathon day">🔊 Speak recommendation</button>
+      <button class="stretch-btn" disabled title="Nano Banana 2 Lite — hackathon day">🖼️ Visualize outcome</button>
+      <button class="stretch-btn" disabled title="Gemini Live Translate — hackathon day">🌐 Translate for family</button>
+    </div>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
