@@ -1,0 +1,300 @@
+<title>Chronicle — Multi-Agent Architecture</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #141922;
+    --surface-2: #1a2130;
+    --text: #eef1f5;
+    --muted: #8b93a3;
+    --accent: #f2a344;
+    --blue: #6ea8fe;
+    --green: #4caf7d;
+    --accent-dim: rgba(242, 163, 68, 0.14);
+    --blue-dim: rgba(110, 168, 254, 0.12);
+    --green-dim: rgba(76, 175, 125, 0.12);
+    --rule: #232a37;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 1280px;
+    padding: 0 40px;
+  }
+
+  .kicker {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-align: center;
+    margin: 0 0 6px;
+    opacity: 0;
+    animation: rise 0.5s ease-out 0.05s forwards;
+  }
+
+  h1 {
+    font-family: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", Georgia, serif;
+    font-weight: 500;
+    font-size: 1.4rem;
+    text-align: center;
+    margin: 0 0 6px;
+    opacity: 0;
+    animation: rise 0.5s ease-out 0.1s forwards;
+  }
+
+  .scope-note {
+    display: block;
+    text-align: center;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin: 0 0 16px;
+    opacity: 0;
+    animation: rise 0.5s ease-out 0.15s forwards;
+  }
+  .scope-note b { color: var(--text); font-weight: 600; }
+
+  .entry {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+    opacity: 0;
+    animation: rise 0.4s ease-out 0.18s forwards;
+  }
+  .entry span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 5px 14px;
+  }
+
+  .down {
+    width: 2px;
+    height: 12px;
+    background: var(--rule);
+    margin: 0 auto;
+    opacity: 0;
+    animation: rise 0.3s ease-out forwards;
+  }
+
+  .group {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 12px 18px 14px;
+    margin: 10px auto;
+    opacity: 0;
+    animation: rise 0.5s ease-out forwards;
+  }
+
+  .group-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+    margin: 0 0 10px;
+  }
+
+  .src-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+  .chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 7px 12px;
+    min-width: 92px;
+  }
+  .chip .name { font-size: 0.78rem; font-weight: 600; }
+  .chip .tag { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .chip.live { border-color: var(--green); background: var(--green-dim); }
+  .chip.live .tag { color: var(--green); }
+  .chip.roadmap { border-style: dashed; color: var(--muted); }
+  .chip.roadmap .tag { color: var(--muted); }
+
+  .orch-wrap { display: flex; flex-direction: column; align-items: center; }
+
+  .orch {
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+    border-radius: 12px;
+    padding: 9px 22px;
+    text-align: center;
+  }
+  .orch .title { font-size: 0.92rem; font-weight: 700; color: var(--accent); margin: 0; }
+  .orch .sub { font-size: 0.66rem; color: var(--muted); margin: 2px 0 0; }
+
+  .branches {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .node {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+  .node .title { font-size: 0.8rem; font-weight: 600; margin: 0; }
+  .node .sub { font-size: 0.62rem; color: var(--muted); margin: 2px 0 0; line-height: 1.3; }
+  .node.scout { border-color: var(--accent); background: var(--accent-dim); }
+  .node.scout .title { color: var(--accent); }
+  .node.quant { border-style: dashed; border-color: var(--blue); background: var(--blue-dim); }
+  .node.quant .title { color: var(--blue); }
+
+  .chain-wrap { text-align: center; margin-top: 12px; }
+  .chain-label { font-size: 0.64rem; color: var(--muted); margin: 0 0 6px; }
+  .chain-label b { color: var(--text); }
+
+  .chain { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .chain .node { padding: 7px 12px; }
+  .chain .node .title { font-size: 0.76rem; }
+  .arrow { color: var(--rule); font-size: 0.95rem; }
+
+  .final-row { display: flex; justify-content: center; margin-top: 10px; }
+  .final {
+    border: 1px solid var(--accent);
+    background: var(--surface-2);
+    box-shadow: 0 12px 30px -16px rgba(242, 163, 68, 0.4);
+    border-radius: 10px;
+    padding: 9px 20px;
+    text-align: center;
+  }
+  .final .title { font-size: 0.84rem; font-weight: 700; color: var(--accent); margin: 0; }
+  .final .sub { font-size: 0.64rem; color: var(--muted); margin: 2px 0 0; }
+
+  .caption {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 10px;
+    opacity: 0;
+    animation: rise 0.5s ease-out 1.6s forwards;
+  }
+  .caption b { color: var(--text); font-weight: 600; }
+
+  .cta-row { text-align: center; }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: #1a1305;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+    border-radius: 999px;
+    opacity: 0;
+    animation: rise 0.6s ease-out 1.75s forwards;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgba(242, 163, 68, 0.55); }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; opacity: 1 !important; transform: none !important; }
+  }
+</style>
+
+<div class="stage">
+  <p class="kicker">How It Works</p>
+  <h1>One question. A team of agents. A grounded answer.</h1>
+  <p class="scope-note">The architecture is <b>domain-agnostic</b> — this demo scopes it to <b>career decisions</b> first.</p>
+
+  <div class="entry"><span>📱 Mobile / Web Application</span></div>
+  <div class="down" style="animation-delay:.2s"></div>
+
+  <div class="group" style="animation-delay:.25s">
+    <p class="group-label">Data Sources</p>
+    <div class="src-row">
+      <div class="chip live"><span class="name">📁 Drive</span><span class="tag">Live</span></div>
+      <div class="chip live"><span class="name">📄 PDFs · Text</span><span class="tag">Live</span></div>
+      <div class="chip live"><span class="name">🖼️ Images</span><span class="tag">Live</span></div>
+      <div class="chip roadmap"><span class="name">✉️ Email</span><span class="tag">Roadmap</span></div>
+      <div class="chip roadmap"><span class="name">🖼️ Gallery</span><span class="tag">Roadmap</span></div>
+    </div>
+  </div>
+
+  <div class="down" style="animation-delay:.4s"></div>
+
+  <div class="group" style="animation-delay:.45s; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim);">
+    <p class="group-label" style="color: var(--accent);">Multi-Agent System</p>
+
+    <div class="orch-wrap">
+      <div class="orch">
+        <p class="title">🧭 Orchestrator Agent</p>
+        <p class="sub">Plans · delegates · decides how many agents to call, and in what order</p>
+      </div>
+
+      <div class="branches">
+        <div class="node"><p class="title">Data Ingestion Agent</p><p class="sub">Drive API<br>OAuth-scoped, sandboxed</p></div>
+        <div class="node scout"><p class="title">Scout Agent</p><p class="sub">Managed Agents (Antigravity)<br>researches whatever's named</p></div>
+        <div class="node quant"><p class="title">Quant Agent</p><p class="sub">Runs the real numbers<br>only when there's real arithmetic to do</p></div>
+      </div>
+      <p class="chain-label" style="margin-top:8px;">The Orchestrator decides live, per dilemma — <b>most runs skip Quant entirely</b>; a few genuinely need it</p>
+
+      <div class="chain-wrap">
+        <p class="chain-label">Reasoning chain — context handed off via the <b>Interactions API</b>, nothing lost between agents</p>
+        <div class="chain">
+          <div class="node"><p class="title">Pattern</p></div>
+          <span class="arrow">→</span>
+          <div class="node"><p class="title">Goal Alignment</p></div>
+          <span class="arrow">→</span>
+          <div class="node"><p class="title">Devil's Advocate</p></div>
+          <span class="arrow">→</span>
+          <div class="node"><p class="title">Synthesis</p></div>
+        </div>
+        <p class="chain-label" style="margin-top:6px;">Devil's Advocate genuinely disagrees — <b>Synthesis</b> resolves it, aggregating every agent's output into one answer</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="down" style="animation-delay:1.4s"></div>
+  <div class="final-row">
+    <div class="final" style="opacity:0; animation: rise 0.5s ease-out 1.45s forwards;">
+      <p class="title">Grounded Recommendation</p>
+      <p class="sub">cited to real documents</p>
+    </div>
+  </div>
+
+  <p class="caption">One question in. Agents split labor, use real tools, and resolve real disagreement — <b>zero manual steps</b> in between.</p>
+  <div class="cta-row">
+    <a class="cta" href="/app.html" onclick="localStorage.removeItem('chronicle_phone')">🚀 Try the live demo →</a>
+  </div>
+</div>
