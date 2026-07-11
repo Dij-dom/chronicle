@@ -25,7 +25,7 @@ body {
   padding: 32px 20px 80px;
 }
 
-header h1 {
+h1 {
   font-size: 2rem;
   margin: 0 0 4px;
   letter-spacing: -0.02em;
@@ -36,7 +36,7 @@ header h1 {
   margin: 0 0 24px;
 }
 
-.persona-card, .input-card, .trace, .final {
+.persona-card, .ingest-card, .input-card, .trace, .final, .onboarding-card, .login-card, .loop-card, .feedback-card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -44,11 +44,166 @@ header h1 {
   margin-bottom: 16px;
 }
 
+.loop-card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(242, 163, 68, 0.15);
+}
+.loop-card input[type="text"],
+.loop-card select,
+.loop-card textarea {
+  width: 100%;
+  background: #0d0f13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  margin-bottom: 14px;
+}
+#loop-dilemma, #loop-recommendation { font-style: italic; }
+#loop-submit-btn {
+  background: var(--accent);
+  color: #0b0d10;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Login screen ---------- */
+.login-wrap { max-width: 420px; padding-top: 12vh; }
+.login-header { text-align: center; margin-bottom: 28px; }
+.login-header .tagline { margin: 0; }
+.login-card input[type="tel"] {
+  width: 100%;
+  background: #0d0f13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+#login-continue-btn {
+  width: 100%;
+  background: var(--accent);
+  color: #0b0d10;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: 600;
+  font-size: 0.98rem;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.secondary-btn {
+  width: 100%;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.secondary-btn:hover { border-color: var(--accent); color: var(--text); }
+.login-error { color: var(--accent-2); font-size: 0.88rem; margin: 10px 0 0; }
+
+/* ---------- App screen ---------- */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.app-header .secondary-btn { width: auto; padding: 8px 14px; }
+.header-actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+.feedback-card textarea {
+  width: 100%;
+  background: #0d0f13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+  resize: vertical;
+}
+#feedback-submit-btn {
+  background: var(--accent);
+  color: #0b0d10;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#feedback-result { margin-top: 10px; }
+
+.onboarding-card h3 { margin: 0 0 6px; }
+.onboarding-card input[type="text"],
+.onboarding-card input[type="number"],
+.onboarding-card select,
+.onboarding-card textarea {
+  width: 100%;
+  background: #0d0f13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  margin-bottom: 14px;
+}
+.onboarding-row { display: flex; gap: 14px; }
+.onboarding-row > div { flex: 1; }
+#ob-submit-btn {
+  background: var(--accent);
+  color: #0b0d10;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .persona-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .persona-card .goals { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.92rem; }
 .persona-card .meta { color: var(--muted); font-size: 0.9rem; }
 
 label { display: block; margin-bottom: 8px; font-weight: 600; }
+
+.ingest-row { display: flex; gap: 10px; flex-wrap: wrap; }
+#drive-btn, .upload-btn {
+  background: #0d0f13;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-block;
+}
+#drive-btn:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+.upload-btn:hover { border-color: var(--accent); }
+
+.ingest-note { color: var(--muted); font-size: 0.82rem; margin: 10px 0 0; }
+#ingest-result { margin-top: 10px; }
+.ingest-added {
+  font-size: 0.85rem;
+  color: var(--text);
+  background: rgba(76, 175, 125, 0.1);
+  border: 1px solid rgba(76, 175, 125, 0.3);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 6px;
+}
+.ingest-empty { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
 
 .input-row { display: flex; gap: 8px; align-items: flex-start; }
 
@@ -70,11 +225,21 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 14px;
-  cursor: not-allowed;
-  opacity: 0.5;
+  cursor: pointer;
+}
+#mic-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+#mic-btn.listening {
+  border-color: var(--accent-2);
+  background: rgba(245, 166, 35, 0.15);
+  animation: pulse 1.2s ease-in-out infinite;
 }
 
-.mic-note { color: var(--muted); font-size: 0.82rem; margin: 8px 0 12px; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 166, 35, 0); }
+}
+
+.mic-status { color: var(--accent-2); font-size: 0.85rem; margin: 8px 0 0; font-weight: 600; }
 
 #submit-btn, .stretch-btn {
   background: var(--accent);
@@ -109,7 +274,20 @@ textarea {
   color: var(--muted);
   margin-bottom: 6px;
 }
-.agent-card .agent-output { white-space: pre-wrap; font-size: 0.92rem; }
+.agent-card .agent-output { font-size: 0.92rem; }
+.agent-output p, #final-text p { margin: 0 0 8px; }
+.agent-output p:last-child, #final-text p:last-child { margin-bottom: 0; }
+
+.cite-tag {
+  display: inline-block;
+  background: rgba(110, 168, 254, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(110, 168, 254, 0.35);
+  border-radius: 5px;
+  padding: 0 5px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -129,9 +307,6 @@ textarea {
   font-size: 0.8rem;
   color: var(--muted);
 }
-
-.stretch-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.stretch-btn { background: #0d0f13; color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 0.6; }
 
 .hidden { display: none; }
 .loading { color: var(--muted); }

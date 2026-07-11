@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chronicle — Career Decisions</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- LOGIN / ENTRY SCREEN -->
+<div class="wrap login-wrap" id="login-screen">
+  <header class="login-header">
+    <h1>Chronicle</h1>
+    <p class="tagline">The AI that is committed to your future.</p>
+  </header>
+
+  <section class="login-card">
+    <label for="login-phone">Your mobile number</label>
+    <input type="tel" id="login-phone" placeholder="e.g. 9876543210" autocomplete="off" />
+    <button id="login-continue-btn">Continue</button>
+    <button id="login-demo-btn" class="secondary-btn">Try the live demo (Ananya)</button>
+    <p id="login-error" class="login-error hidden"></p>
+  </section>
+
+  <!-- Revealed in place if the phone number has no existing profile -->
+  <section class="onboarding-card hidden" id="onboarding-card">
+    <h3>Let's set you up</h3>
+    <p class="ingest-note">No seed data, no fictional history — this creates a real, empty profile. Everything Chronicle knows about you from here on comes from what you actually connect.</p>
+
+    <label for="ob-user-name">What should I call you?</label>
+    <input type="text" id="ob-user-name" placeholder="Your name" />
+
+    <label for="ob-agent-name">What would you like to call me?</label>
+    <input type="text" id="ob-agent-name" placeholder="Chronicle (default)" />
+
+    <div class="onboarding-row">
+      <div>
+        <label for="ob-age">Age</label>
+        <input type="number" id="ob-age" min="13" max="120" placeholder="e.g. 24" />
+      </div>
+      <div>
+        <label for="ob-gender">Gender</label>
+        <select id="ob-gender">
+          <option value="">Prefer not to say</option>
+          <option value="woman">Woman</option>
+          <option value="man">Man</option>
+          <option value="non-binary">Non-binary</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="ob-goal">What's your long-term goal?</label>
+    <textarea id="ob-goal" rows="2" placeholder="e.g. Become a founding engineer or technical co-founder within 3 years"></textarea>
+
+    <button id="ob-submit-btn">Create my profile</button>
+  </section>
+</div>
+
+<!-- MAIN APP SCREEN (hidden until logged in) -->
+<div class="wrap hidden" id="app-screen">
+  <header class="app-header">
+    <div>
+      <h1 id="app-agent-name">Chronicle</h1>
+      <p class="tagline" id="app-greeting"></p>
+    </div>
+    <div class="header-actions">
+      <button id="feedback-btn" class="secondary-btn">💬 Give feedback</button>
+      <button id="switch-user-btn" class="secondary-btn">Switch user</button>
+    </div>
+  </header>
+
+  <section class="feedback-card hidden" id="feedback-card">
+    <label for="feedback-text">Tell Chronicle something</label>
+    <textarea id="feedback-text" rows="3" placeholder="Anything about you, a correction, how something turned out, a goal that's changed..."></textarea>
+    <button id="feedback-submit-btn">Send</button>
+    <div id="feedback-result"></div>
+  </section>
+
+  <section class="persona-card" id="persona-card">
+    <div class="loading">Loading persona…</div>
+  </section>
+
+  <section class="loop-card hidden" id="loop-card">
+    <label>Close the loop</label>
+    <p class="ingest-note" id="loop-dilemma"></p>
+    <p class="ingest-note" id="loop-recommendation"></p>
+
+    <label for="loop-what-you-did">What did you actually do?</label>
+    <textarea id="loop-what-you-did" rows="2" placeholder="e.g. Took the startup offer"></textarea>
+
+    <label for="loop-what-happened">What happened as a result?</label>
+    <textarea id="loop-what-happened" rows="2" placeholder="e.g. Shipped the first feature in 6 weeks..."></textarea>
+
+    <div class="onboarding-row">
+      <div>
+        <label for="loop-satisfaction">How did it go?</label>
+        <select id="loop-satisfaction">
+          <option value="high">High satisfaction</option>
+          <option value="mixed">Mixed</option>
+          <option value="low">Low satisfaction</option>
+        </select>
+      </div>
+      <div>
+        <label for="loop-reflection">Reflection (optional)</label>
+        <input type="text" id="loop-reflection" placeholder="Anything you'd tell your future self?" />
+      </div>
+    </div>
+
+    <button id="loop-submit-btn">Close the loop</button>
+  </section>
+
+  <section class="ingest-card" id="ingest-card">
+    <label>Grow Chronicle's understanding of you</label>
+    <div class="ingest-row">
+      <button id="drive-btn" title="Connect Google Drive" disabled>📁 Connect Google Drive</button>
+      <label class="upload-btn" for="file-upload">📄 Upload a document</label>
+      <input type="file" id="file-upload" accept=".txt,.md,.pdf,.png,.jpg,.jpeg" hidden />
+    </div>
+    <p class="ingest-note">Upload a resume, journal entry, or offer/rejection email — Chronicle extracts real decisions from it and adds them to your history, so future recommendations are grounded in real data, not a fixed snapshot.</p>
+    <div id="ingest-result"></div>
+  </section>
+
+  <section class="input-card">
+    <label for="dilemma">State your current dilemma</label>
+    <div class="input-row">
+      <textarea id="dilemma" rows="3" placeholder="e.g. I've been offered a Staff Engineer role at a big company with a 20% pay bump, but it's internal tooling work, not customer-facing..."></textarea>
+      <button id="mic-btn" title="Speak your dilemma">🎤</button>
+    </div>
+    <p class="mic-status hidden" id="mic-status">🎤 Listening…</p>
+    <button id="submit-btn">Ask Chronicle</button>
+  </section>
+
+  <section class="trace" id="trace"></section>
+
+  <section class="final hidden" id="final-card">
+    <h2>Recommendation</h2>
+    <p id="final-text"></p>
+    <div id="citations" class="citations"></div>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
