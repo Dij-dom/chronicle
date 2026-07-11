@@ -1,0 +1,9 @@
+Note to self — June 2026
+
+Got the email this morning: our AI agent orchestration work got selected as one of twelve nationally for the India AI Builders Recognition this year, out of what they said was several thousand nominations. The write-up specifically called out the agent hand-off architecture I designed for the founding product line as "the kind of systems work usually associated with much larger, better-funded teams abroad."
+
+Along with it came an invitation: a fully-funded six-week "innovator exchange" at a partner lab in the US, meant to help recognized builders "internationalize" their work and network with the research community there. My first instinct was that I should say yes — it felt like the natural next move after finally getting this kind of validation.
+
+Decided to decline it and stay focused on shipping the next release instead. Talked myself through why: the recognition already proved the exact thing I thought I needed to leave the country to prove. Spending six weeks networking abroad right now would mostly be optics, not depth, and it would pull me off the product at the moment it actually needs me most.
+
+Told the organizers I'd love to contribute remotely instead. Feels like the right call, though I notice the old instinct — that leaving is what "leveling up" looks like — is still in there somewhere, just quieter than it used to be.

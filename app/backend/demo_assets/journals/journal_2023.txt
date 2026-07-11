@@ -1,0 +1,11 @@
+Journal — August 2023
+
+Ran into Kabir at a meetup last week — he's one of the two people who wanted me to join as a co-founder pre-funding. He asked, half-joking, if I regretted staying on the sidelines while they raised their seed round.
+
+I gave him the answer I've been giving myself: that I wanted more depth in ML systems before taking on founder-level risk with no runway. Said it like it was obviously the responsible call.
+
+But writing it out now, I'm not sure that's actually true. I've been "getting more depth" for a while and I still don't feel like I've hit some threshold where I'll finally feel ready. Maybe there isn't one. A friend who actually did found something last year told me nobody feels ready, you just start.
+
+I think what I was actually afraid of wasn't the ML gap. It was the part where there's no fallback if it doesn't work. Framing it as "I need more technical depth first" was a much more comfortable story to tell myself and everyone else than "I wasn't sure I could handle the risk."
+
+Their startup struggled and pivoted twice this year, so on paper I "made the right call." But I don't fully believe that's why I said no.

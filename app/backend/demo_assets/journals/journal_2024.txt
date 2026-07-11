@@ -1,0 +1,9 @@
+Journal — May 2024
+
+Offered the management track today — I'd take over a 5-person team, more scope on paper, clearer path upward. Instead I asked to stay IC and take the harder infra problem nobody else wants, the one with no clean owner right now.
+
+Everyone seemed a little surprised. I think the assumption is you take the management role when it's offered, because turning it down looks like you're not "ready" for more responsibility.
+
+Truth is I just don't want to be a step removed from the actual hard technical problem yet. I like being the person people come to when something in the ML infra is genuinely broken and nobody knows why. Management would trade that for a different kind of leverage — more influence over what the team works on, less time in the guts of it.
+
+Six months in as the unofficial go-to for the org's hardest ML infra problems now, which feels good. Though I'll admit there's a part of me that watches people with broader org influence and wonders if I'm going to want that eventually, even if I don't want it yet.

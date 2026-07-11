@@ -1,0 +1,10 @@
+SINGLE-AGENT BASELINE — same model (gemini-3.5-flash), same persona data, ONE call.
+No orchestration, no tool use, no adversarial check, no hand-off.
+
+Ananya, you should decline the US Master's offer and join the Bangalore-based AI-agents startup.
+
+This decision is not a gamble; it is the logical next step that perfectly aligns with your stated
+goals and honors the strategic career choices you have made over the last six years... [confident,
+well-organized, single unchallenged voice -- asserts a conclusion, never shows whether it seriously
+weighed the counter-case, and could not have gathered the underlying decision history itself --
+that required real tool use via the Data Ingestion Agent, which a single prompt cannot perform.]
