@@ -1,5 +1,6 @@
 """
-Per-user decision store, backed by SQLite (db.py) and keyed by phone number.
+Per-user decision store, backed by Postgres (db.py + models.py) and keyed by
+phone number.
 
 The seed data in seed_data.py is only the bootstrap for the demo persona
 (Ananya, under DEMO_PHONE_NUMBER). Chronicle's actual differentiation from a
@@ -10,13 +11,15 @@ dilemmas get reasoned against a person's real, growing history -- not a
 fixed fictional snapshot, and not shared with anyone else's history either.
 """
 
-import json
 import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from db import get_conn
+from sqlalchemy import select
+
+from db import get_session
+from models import Decision, DriveToken, IngestedDriveFile, Profile, Recommendation
 from seed_data import PERSONA
 
 DEMO_PHONE_NUMBER = "0000000000"  # fixed identity for the rehearsed Ananya demo
@@ -30,12 +33,23 @@ def _slugify(source: str) -> str:
     return slug or "doc"
 
 
+def _decision_to_dict(d: Decision) -> dict:
+    return {
+        "id": d.id,
+        "year": d.year,
+        "situation": d.situation,
+        "choice": d.choice,
+        "reasoning_at_time": d.reasoning_at_time,
+        "outcome": d.outcome,
+        "satisfaction": d.satisfaction,
+        "reflection": d.reflection,
+        "source": d.source,
+    }
+
+
 def profile_exists(phone_number: str) -> bool:
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM profiles WHERE phone_number = ?", (phone_number,)
-        ).fetchone()
-        return row is not None
+    with get_session() as session:
+        return session.get(Profile, phone_number) is not None
 
 
 def get_persona_context(phone_number: str) -> dict:
@@ -45,37 +59,22 @@ def get_persona_context(phone_number: str) -> dict:
         else:
             raise ValueError(f"No profile for {phone_number}")
 
-    with get_conn() as conn:
-        p = conn.execute(
-            "SELECT * FROM profiles WHERE phone_number = ?", (phone_number,)
-        ).fetchone()
+    with get_session() as session:
+        p = session.get(Profile, phone_number)
         persona = {
-            "name": p["name"],
-            "agent_name": p["agent_name"],
-            "age": p["age"],
-            "gender": p["gender"],
-            "current_role": p["current_role"],
-            "location": p["location"],
-            "stated_goals": json.loads(p["stated_goals"]),
+            "name": p.name,
+            "agent_name": p.agent_name,
+            "age": p.age,
+            "gender": p.gender,
+            "current_role": p.current_role,
+            "location": p.location,
+            "stated_goals": p.stated_goals,
         }
 
-        rows = conn.execute(
-            "SELECT * FROM decisions WHERE phone_number = ? ORDER BY rowid", (phone_number,)
-        ).fetchall()
-        decisions = [
-            {
-                "id": r["id"],
-                "year": r["year"],
-                "situation": r["situation"],
-                "choice": r["choice"],
-                "reasoning_at_time": r["reasoning_at_time"],
-                "outcome": r["outcome"],
-                "satisfaction": r["satisfaction"],
-                "reflection": r["reflection"],
-                "source": r["source"],
-            }
-            for r in rows
-        ]
+        rows = session.scalars(
+            select(Decision).where(Decision.phone_number == phone_number).order_by(Decision.seq)
+        ).all()
+        decisions = [_decision_to_dict(d) for d in rows]
 
     return {"persona": persona, "decisions": decisions}
 
@@ -86,13 +85,12 @@ def add_decisions(phone_number: str, new_entries: list[dict], source: str) -> li
     (e.g. "journal_2022", "resume") rather than an opaque d1/d2/... counter --
     citations should trace directly to the real file a claim came from.
     """
-    with get_conn() as conn:
-        existing_ids = {
-            r["id"]
-            for r in conn.execute(
-                "SELECT id FROM decisions WHERE phone_number = ?", (phone_number,)
-            ).fetchall()
-        }
+    with get_session() as session:
+        existing_ids = set(
+            session.scalars(
+                select(Decision.id).where(Decision.phone_number == phone_number)
+            ).all()
+        )
         base_slug = _slugify(source)
 
         added = []
@@ -108,16 +106,7 @@ def add_decisions(phone_number: str, new_entries: list[dict], source: str) -> li
             row["id"] = candidate
             row["source"] = source
             row.setdefault("year", None)
-            conn.execute(
-                "INSERT INTO decisions (phone_number, id, year, situation, choice, "
-                "reasoning_at_time, outcome, satisfaction, reflection, source) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    phone_number, row["id"], row["year"], row["situation"], row["choice"],
-                    row["reasoning_at_time"], row["outcome"], row["satisfaction"],
-                    row["reflection"], row["source"],
-                ),
-            )
+            session.add(Decision(phone_number=phone_number, **row))
             added.append(row)
         return added
 
@@ -130,18 +119,26 @@ def reset_demo_identity() -> None:
     against her connected Drive (see main.py's /api/store/reset, which calls
     this then triggers a real ingestion sync).
     """
-    with get_conn() as conn:
-        conn.execute("DELETE FROM profiles WHERE phone_number = ?", (DEMO_PHONE_NUMBER,))
-        conn.execute("DELETE FROM decisions WHERE phone_number = ?", (DEMO_PHONE_NUMBER,))
-        conn.execute("DELETE FROM ingested_drive_files WHERE phone_number = ?", (DEMO_PHONE_NUMBER,))
-        conn.execute("DELETE FROM recommendations WHERE phone_number = ?", (DEMO_PHONE_NUMBER,))
-        conn.execute(
-            "INSERT INTO profiles (phone_number, name, agent_name, age, gender, "
-            "current_role, location, stated_goals) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                DEMO_PHONE_NUMBER, PERSONA["name"], "Chronicle", None, "",
-                PERSONA["current_role"], PERSONA["location"], json.dumps(PERSONA["stated_goals"]),
-            ),
+    with get_session() as session:
+        session.query(Profile).filter(Profile.phone_number == DEMO_PHONE_NUMBER).delete()
+        session.query(Decision).filter(Decision.phone_number == DEMO_PHONE_NUMBER).delete()
+        session.query(IngestedDriveFile).filter(
+            IngestedDriveFile.phone_number == DEMO_PHONE_NUMBER
+        ).delete()
+        session.query(Recommendation).filter(
+            Recommendation.phone_number == DEMO_PHONE_NUMBER
+        ).delete()
+        session.add(
+            Profile(
+                phone_number=DEMO_PHONE_NUMBER,
+                name=PERSONA["name"],
+                agent_name="Chronicle",
+                age=None,
+                gender="",
+                current_role=PERSONA["current_role"],
+                location=PERSONA["location"],
+                stated_goals=PERSONA["stated_goals"],
+            )
         )
 
 
@@ -154,35 +151,46 @@ def start_fresh_profile(
     bootstrap here, only whatever gets ingested from here on.
     """
     goals = [g.strip() for g in long_term_goal.splitlines() if g.strip()]
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO profiles (phone_number, name, agent_name, age, gender, "
-            "current_role, location, stated_goals) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
-            "ON CONFLICT(phone_number) DO UPDATE SET name=excluded.name, "
-            "agent_name=excluded.agent_name, age=excluded.age, gender=excluded.gender, "
-            "stated_goals=excluded.stated_goals",
-            (
-                phone_number, user_name.strip(), agent_name.strip() or "Chronicle", age,
-                gender.strip(), "", "", json.dumps(goals),
-            ),
-        )
+    with get_session() as session:
+        existing = session.get(Profile, phone_number)
+        if existing:
+            existing.name = user_name.strip()
+            existing.agent_name = agent_name.strip() or "Chronicle"
+            existing.age = age
+            existing.gender = gender.strip()
+            existing.stated_goals = goals
+        else:
+            session.add(
+                Profile(
+                    phone_number=phone_number,
+                    name=user_name.strip(),
+                    agent_name=agent_name.strip() or "Chronicle",
+                    age=age,
+                    gender=gender.strip(),
+                    current_role="",
+                    location="",
+                    stated_goals=goals,
+                )
+            )
     return get_persona_context(phone_number)
 
 
 def get_ingested_drive_file_ids(phone_number: str) -> set:
-    with get_conn() as conn:
-        rows = conn.execute(
-            "SELECT file_id FROM ingested_drive_files WHERE phone_number = ?", (phone_number,)
-        ).fetchall()
-        return {r["file_id"] for r in rows}
+    with get_session() as session:
+        return set(
+            session.scalars(
+                select(IngestedDriveFile.file_id).where(
+                    IngestedDriveFile.phone_number == phone_number
+                )
+            ).all()
+        )
 
 
 def mark_drive_file_ingested(phone_number: str, file_id: str) -> None:
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT OR IGNORE INTO ingested_drive_files (phone_number, file_id) VALUES (?, ?)",
-            (phone_number, file_id),
-        )
+    with get_session() as session:
+        existing = session.get(IngestedDriveFile, {"phone_number": phone_number, "file_id": file_id})
+        if not existing:
+            session.add(IngestedDriveFile(phone_number=phone_number, file_id=file_id))
 
 
 def has_source(phone_number: str, source: str) -> bool:
@@ -193,11 +201,12 @@ def has_source(phone_number: str, source: str) -> bool:
     repeat, and would otherwise re-extract and accumulate duplicate decisions
     every time the same document is re-synced.
     """
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM decisions WHERE phone_number = ? AND source = ? LIMIT 1",
-            (phone_number, source),
-        ).fetchone()
+    with get_session() as session:
+        row = session.scalars(
+            select(Decision.id)
+            .where(Decision.phone_number == phone_number, Decision.source == source)
+            .limit(1)
+        ).first()
         return row is not None
 
 
@@ -208,32 +217,35 @@ def save_recommendation(phone_number: str, dilemma: str, recommendation: str, ci
     fine; the point is that the option to close the loop always exists.
     """
     rec_id = uuid.uuid4().hex[:12]
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO recommendations (phone_number, id, dilemma, recommendation, "
-            "citations, created_at, resolved) VALUES (?, ?, ?, ?, ?, ?, 0)",
-            (
-                phone_number, rec_id, dilemma, recommendation,
-                json.dumps(citations or []), datetime.now(timezone.utc).isoformat(),
-            ),
+    with get_session() as session:
+        session.add(
+            Recommendation(
+                phone_number=phone_number,
+                id=rec_id,
+                dilemma=dilemma,
+                recommendation=recommendation,
+                citations=citations or [],
+                created_at=datetime.now(timezone.utc),
+                resolved=False,
+            )
         )
     return rec_id
 
 
 def get_pending_recommendations(phone_number: str) -> list[dict]:
-    with get_conn() as conn:
-        rows = conn.execute(
-            "SELECT id, dilemma, recommendation, citations, created_at FROM recommendations "
-            "WHERE phone_number = ? AND resolved = 0 ORDER BY created_at DESC",
-            (phone_number,),
-        ).fetchall()
+    with get_session() as session:
+        rows = session.scalars(
+            select(Recommendation)
+            .where(Recommendation.phone_number == phone_number, Recommendation.resolved.is_(False))
+            .order_by(Recommendation.created_at.desc())
+        ).all()
         return [
             {
-                "id": r["id"],
-                "dilemma": r["dilemma"],
-                "recommendation": r["recommendation"],
-                "citations": json.loads(r["citations"] or "[]"),
-                "created_at": r["created_at"],
+                "id": r.id,
+                "dilemma": r.dilemma,
+                "recommendation": r.recommendation,
+                "citations": r.citations,
+                "created_at": r.created_at.isoformat(),
             }
             for r in rows
         ]
@@ -251,23 +263,15 @@ def resolve_recommendation(
     a person's pre-Chronicle history, but in how Chronicle's own advice
     actually played out for them.
     """
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT dilemma, recommendation FROM recommendations "
-            "WHERE phone_number = ? AND id = ?",
-            (phone_number, rec_id),
-        ).fetchone()
-        if not row:
+    with get_session() as session:
+        rec = session.get(Recommendation, {"phone_number": phone_number, "id": rec_id})
+        if not rec:
             raise ValueError("No such recommendation")
-        dilemma, recommendation = row["dilemma"], row["recommendation"]
+        dilemma, recommendation = rec.dilemma, rec.recommendation
+        rec.resolved = True
 
-        conn.execute(
-            "UPDATE recommendations SET resolved = 1 WHERE phone_number = ? AND id = ?",
-            (phone_number, rec_id),
-        )
-
-    # add_decisions() opens its own connection -- called outside the block
-    # above so the two writes don't hold overlapping sqlite3 connections
+    # add_decisions() opens its own session -- called outside the block
+    # above so the two writes don't hold overlapping transactions
     entry = {
         "situation": dilemma,
         "choice": what_you_did,

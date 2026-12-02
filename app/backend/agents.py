@@ -112,6 +112,11 @@ def plan_pipeline(query: str, persona, decisions_count: int, unsynced_drive_file
         config={
             "system_instruction": ORCHESTRATOR_INSTRUCTION,
             "response_mime_type": "application/json",
+            # this is a structured classification decision, not creative
+            # writing -- unlike the reasoning agents (which deliberately use
+            # temperature 1.0 for varied phrasing), the plan should be as
+            # consistent as possible for the same dilemma across runs
+            "temperature": 0.1,
         },
     )
     try:

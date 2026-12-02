@@ -13,7 +13,8 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 
-from db import get_conn
+from db import get_session
+from models import DriveToken
 
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 REDIRECT_URI = "http://localhost:8000/api/auth/google/callback"
@@ -73,22 +74,20 @@ def complete_auth_flow(state: str, code: str) -> str:
 
 
 def save_credentials(phone_number: str, creds: Credentials) -> None:
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO drive_tokens (phone_number, token_json) VALUES (?, ?) "
-            "ON CONFLICT(phone_number) DO UPDATE SET token_json = excluded.token_json",
-            (phone_number, creds.to_json()),
-        )
+    with get_session() as session:
+        existing = session.get(DriveToken, phone_number)
+        if existing:
+            existing.token_json = creds.to_json()
+        else:
+            session.add(DriveToken(phone_number=phone_number, token_json=creds.to_json()))
 
 
 def load_credentials(phone_number: str) -> Optional[Credentials]:
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT token_json FROM drive_tokens WHERE phone_number = ?", (phone_number,)
-        ).fetchone()
+    with get_session() as session:
+        row = session.get(DriveToken, phone_number)
         if not row:
             return None
-        return Credentials.from_authorized_user_info(json.loads(row["token_json"]), SCOPES)
+        return Credentials.from_authorized_user_info(json.loads(row.token_json), SCOPES)
 
 
 def is_connected(phone_number: str) -> bool:
